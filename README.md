@@ -8,6 +8,17 @@ A single-file, self-contained romantic invitation web app for choosing a date to
 - `assets/` — optional folder for GIFs and images used by answer options.
 - `assets/README.md` — short guide for adding media files.
 
+## Features
+
+- Progressive 5-question flow with a progress indicator, summary screen, and celebration screen.
+- Sky-blue romantic visual theme with inline cat-themed SVG/CSS details (no external images required).
+- Optional image/GIF support for answer options, with automatic emoji fallback when an image is missing.
+- Custom free-text option on the "place" question ("Otra opción"). The typed text is shown in the summary, celebration, share text, WhatsApp message, and shareable URL.
+- Shareable state encoded in the URL hash.
+- Primary celebration CTA that opens WhatsApp with a prefilled summary to a configured number.
+- Secondary "copy invitation" action with manual-copy fallback.
+- Mobile-first responsive layout, keyboard-friendly controls, visible focus styles, `aria-live` announcements, and `prefers-reduced-motion` support.
+
 ## Personalize the invitation
 
 Open `index.html` and edit the `CONFIG` object at the top of the `<script>` block:
@@ -16,6 +27,7 @@ Open `index.html` and edit the `CONFIG` object at the top of the `<script>` bloc
 const CONFIG = {
   yourName: "Tu nombre",
   partnerName: "Mi persona favorita",
+  whatsappNumber: "526691162728",
   introTitle: "Una cita, a tu manera",
   introText: "Hay muchas formas de pasar un rato juntos... {partnerName}.",
   closingNote: "Ya está todo listo, {partnerName}... {yourName}.",
@@ -24,8 +36,12 @@ const CONFIG = {
       id: "place",
       title: "¿A dónde te gustaría ir?",
       options: [
-        { label: "Café con libros y torta", emoji: "🕯️" },
-        // ...
+        { label: "Cine", emoji: "🎬" },
+        { label: "Cabanna", emoji: "🌴" },
+        { label: "Italiana", emoji: "🍝" },
+        { label: "Cortes", emoji: "🥩" },
+        { label: "Sushi", emoji: "🍣" },
+        { label: "Otra opción", emoji: "✍️", custom: true }
       ]
     }
     // ...
@@ -36,9 +52,11 @@ const CONFIG = {
 };
 ```
 
-- `{yourName}` and `{partnerName}` are placeholders you can use in `introTitle`, `introText`, and `closingNote`. They are replaced with the values of `yourName` and `partnerName` at render time.
-- `questions` is an array of `{ id, title, options }`. Each option has `label`, `emoji`, and an optional `image` plus optional `alt` text. Keep one question per screen; the progress bar and shareable hash adapt to the number of questions and options automatically.
-- To change the visible page title in the browser tab, edit `<title>` in `<head>`.
+- `{yourName}` and `{partnerName}` are placeholders you can use in `introTitle`, `introText`, and `closingNote`. They are replaced with the configured values at render time.
+- `whatsappNumber` is the destination number used by the celebration WhatsApp button (international format, digits only).
+- `questions` is an array of `{ id, title, options }`. Each option has `label`, `emoji`, optional `image`, optional `alt`, and optional `custom: true`.
+- A `custom: true` option reveals a labeled text input (`maxlength="120"`). The "Next" button stays disabled until the input contains non-whitespace text. The custom text is stored in app state and included in the summary, share text, WhatsApp message, and URL hash.
+- To change the visible browser tab title, edit `<title>` in `<head>`.
 
 ## Add GIFs or images
 
@@ -47,7 +65,7 @@ const CONFIG = {
 
 ```js
 optionImages: {
-  "place:0": "assets/cafe.gif",
+  "place:0": "assets/cine.gif",
   "when:3": "assets/sorpresa.png"
 }
 ```
@@ -55,7 +73,7 @@ optionImages: {
 Alternatively, set `image` directly on an option:
 
 ```js
-{ label: "Café con libros y torta", emoji: "🕯️", image: "assets/cafe.gif", alt: "Mesita de café con libros" }
+{ label: "Cine", emoji: "🎬", image: "assets/cine.gif", alt: "Cinema seats" }
 ```
 
 Images are displayed in a rounded, cropped frame with `object-fit: cover` and `loading="lazy"`. Meaningful `alt` text defaults to the option label. If no image is configured or the file fails to load, the option falls back cleanly to its emoji card. All default options are image-free, so the app is complete without any assets.
@@ -75,7 +93,28 @@ Then visit `http://localhost:8000`.
 
 ## Shareable state
 
-Selections are serialized into the URL hash, for example `#cita=0-2-1-3-0` (one zero-based option index per question). Opening a link with a valid hash jumps straight to the celebration screen showing the chosen date. Invalid hashes fall back to the intro screen. The celebration screen also offers a "Compartir invitación" button that copies a formatted Spanish summary plus the current URL, with a manual-copy fallback, and a WhatsApp share link.
+Selections are serialized into the URL hash, for example `#cita=0-2-1-3-0` (one zero-based option index per question). When the custom "Otra opción" is selected for the place question, the hash also includes the typed text as a URL-encoded note, for example:
+
+```text
+#cita=5-0-1-3-0&nota=Un%20paseo%20por%20la%20playa
+```
+
+On load and on `hashchange`, the app parses and validates the hash:
+
+- The answer count must match the configured question count.
+- Each answer index must be within the valid range for its question.
+- The custom note is only accepted when the custom option is selected.
+- The custom note is trimmed, normalized, and limited to 120 characters.
+
+Invalid hashes are ignored and the app falls back to the intro screen.
+
+## WhatsApp and sharing
+
+On the celebration screen:
+
+- **Primary CTA:** "Enviar resultados por WhatsApp 💌" opens `https://wa.me/<whatsappNumber>?text=...` in a new tab with the full Spanish summary. The message includes every selected answer (including custom text when used), the closing signature, and the shareable URL with the current hash.
+- **Secondary action:** "Compartir invitación" copies the same formatted summary to the clipboard.
+- If automatic clipboard access is not available, a manual-copy text box is shown as a fallback.
 
 ## Publish on GitHub Pages
 
@@ -88,7 +127,7 @@ On GitHub's free plan, GitHub Pages for user/organization sites requires a **pub
 5. Under **Build and deployment** → **Source**, choose **Deploy from a branch**.
 6. Select branch `main` (or `master`) and folder `/ (root)`, then click **Save**.
 7. Wait a minute for deployment. Your invitation will be available at `https://<username>.github.io/cita-romantica/` (or at `https://<username>.github.io/` if the repository is named `<username>.github.io`).
-8. Test the live URL, including a shared `#cita=...` link and at least one configured GIF, before sending it to your partner.
+8. Test the live URL, including a shared `#cita=...` link, a custom-option link with `&nota=...`, the WhatsApp button, and at least one configured GIF, before sending it to your partner.
 
 Note: GitHub Pages is public on the free plan, so avoid personal information you would not want visible publicly, and remember that chosen answers appear in shared links.
 
@@ -101,4 +140,4 @@ Note: GitHub Pages is public on the free plan, so avoid personal information you
 
 ## Accessibility
 
-The app is mobile-first and keyboard-friendly: native radio groups for options, visible focus outlines, `aria-live` announcements on screen and step changes, semantic progress indicators, sufficient touch targets, and full `prefers-reduced-motion` support (animations and confetti are disabled when requested).
+The app is mobile-first and keyboard-friendly: native radio groups for options, a labeled text input for the custom option, visible focus outlines, `aria-live` announcements on screen and step changes, semantic progress indicators, sufficient touch targets, and full `prefers-reduced-motion` support (animations and confetti are disabled when requested).
