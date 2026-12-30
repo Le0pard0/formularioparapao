@@ -117,6 +117,7 @@
       border: 1px dashed rgba(79, 159, 216, 0.26);
       border-radius: calc(var(--radius) - 10px);
       pointer-events: none;
+      z-index: 2;
     }
 
     .card > * { position: relative; }
@@ -262,6 +263,43 @@
     .question-view .actions {
       justify-content: space-between;
       align-items: center;
+    }
+
+    /* Question 3 backdrop: a cat strolling through a sky-blue scene toward sushi */
+    .question-view.has-cat-scene > .cat-scene {
+      position: absolute;
+      inset: calc(-1 * clamp(24px, 6vw, 44px));
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg,
+        rgba(214, 239, 255, 0.58) 0%,
+        rgba(238, 249, 255, 0.32) 55%,
+        rgba(194, 230, 252, 0.55) 100%);
+    }
+
+    .question-view.has-cat-scene > .cat-scene svg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: auto;
+      max-height: 78%;
+      opacity: 0.82;
+    }
+
+    .question-view.has-cat-scene > :not(.cat-scene) {
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes cat-stroll {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-5px); }
+    }
+
+    .cat-scene .walking-cat {
+      animation: cat-stroll 3.8s ease-in-out infinite;
     }
 
     .btn {
@@ -1173,9 +1211,51 @@
       const selectedOptionObj = selected !== null ? question.options[selected] : null;
       const showCustomInput = !!(selectedOptionObj && selectedOptionObj.custom);
       const customValue = escapeHtml(state.customPlace || "");
+      const catScene = question.id === "moment" ? `
+        <div class="cat-scene" aria-hidden="true">
+          <svg viewBox="0 0 660 460" xmlns="http://www.w3.org/2000/svg" focusable="false">
+            <circle cx="548" cy="96" r="34" fill="#ffe3b0" opacity="0.7"/>
+            <g fill="#ffffff" opacity="0.78">
+              <ellipse cx="120" cy="92" rx="52" ry="18"/>
+              <ellipse cx="152" cy="82" rx="34" ry="20"/>
+              <ellipse cx="90" cy="84" rx="28" ry="15"/>
+              <ellipse cx="430" cy="140" rx="44" ry="14"/>
+              <ellipse cx="458" cy="132" rx="28" ry="17"/>
+            </g>
+            <path d="M0 370 Q170 340 330 372 T660 358 V460 H0 Z" fill="#bde2fa" opacity="0.5"/>
+            <path d="M-20 406 Q200 372 380 410 T680 396" fill="none" stroke="#8ec9f0" stroke-width="3" stroke-dasharray="10 14" opacity="0.65"/>
+            <g fill="#7fbee8" opacity="0.58">
+              <ellipse cx="205" cy="402" rx="7" ry="5"/><circle cx="197" cy="392" r="2.4"/><circle cx="204" cy="388" r="2.4"/><circle cx="212" cy="390" r="2.4"/>
+              <ellipse cx="258" cy="420" rx="7" ry="5"/><circle cx="250" cy="410" r="2.4"/><circle cx="257" cy="406" r="2.4"/><circle cx="265" cy="408" r="2.4"/>
+              <ellipse cx="312" cy="404" rx="7" ry="5"/><circle cx="304" cy="394" r="2.4"/><circle cx="311" cy="390" r="2.4"/><circle cx="319" cy="392" r="2.4"/>
+            </g>
+            <g class="walking-cat" transform="translate(418 268)">
+              <path d="M104 118 C138 110 146 76 132 58 C124 48 112 50 110 62" fill="none" stroke="#5fa4d6" stroke-width="9" stroke-linecap="round"/>
+              <ellipse cx="70" cy="118" rx="50" ry="32" fill="#ffffff" stroke="#5fa4d6" stroke-width="3"/>
+              <circle cx="28" cy="86" r="30" fill="#ffffff" stroke="#5fa4d6" stroke-width="3"/>
+              <path d="M8 68 L4 40 L28 58 Z" fill="#ffffff" stroke="#5fa4d6" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M48 60 L64 38 L54 70 Z" fill="#ffffff" stroke="#5fa4d6" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M10 61 L8 48 L20 58 Z" fill="#f7c8d6"/>
+              <path d="M50 59 L60 47 L54 62 Z" fill="#f7c8d6"/>
+              <circle cx="18" cy="84" r="3" fill="#3f5f7a"/>
+              <circle cx="40" cy="84" r="3" fill="#3f5f7a"/>
+              <path d="M27 94 L30 97 L33 94" fill="none" stroke="#3f5f7a" stroke-width="2" stroke-linecap="round"/>
+              <path d="M12 92 H2 M14 97 H4 M46 92 H56 M44 97 H54" stroke="#8ec9f0" stroke-width="2" stroke-linecap="round"/>
+              <path d="M40 144 V168 M60 148 V170 M92 144 V168 M110 140 V164" stroke="#5fa4d6" stroke-width="7" stroke-linecap="round"/>
+              <path d="M14 108 Q30 118 46 108" fill="none" stroke="#f0a8b8" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(366 404)">
+              <ellipse cx="0" cy="12" rx="26" ry="8" fill="#8ec9f0" opacity="0.45"/>
+              <rect x="-18" y="-14" width="36" height="26" rx="10" fill="#ffffff" stroke="#5fa4d6" stroke-width="2.5"/>
+              <circle cx="0" cy="-1" r="9" fill="#f6b6a8"/>
+              <circle cx="0" cy="-1" r="4" fill="#9ad0a9"/>
+            </g>
+          </svg>
+        </div>` : "";
 
       return `
-        <section class="view question-view" aria-labelledby="view-title">
+        <section class="view question-view${catScene ? " has-cat-scene" : ""}" aria-labelledby="view-title">
+          ${catScene}
           <div class="progress-wrap">
             <div class="progress-meta">
               <span>Pregunta <strong>${index + 1}</strong> de ${questionCount}</span>
